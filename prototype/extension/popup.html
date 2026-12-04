@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font: 14px system-ui, sans-serif; width: 260px; margin: 12px; }
+      h1 { font-size: 15px; margin: 0 0 10px; }
+      fieldset { border: 1px solid #ccc; border-radius: 6px; margin: 0 0 10px; }
+      label { display: block; margin: 4px 0; }
+      input[type="range"] { width: 100%; }
+      button { width: 100%; padding: 8px; font-size: 14px; cursor: pointer; }
+      #status { color: #555; font-size: 12px; margin-top: 8px; min-height: 1em; }
+      .row { display: flex; justify-content: space-between; }
+      .hint { color: #777; font-size: 11px; margin-top: -2px; }
+    </style>
+  </head>
+  <body>
+    <h1>Side Ear ASMR v2</h1>
+
+    <fieldset>
+      <legend>Ear on the pillow</legend>
+      <label><input type="radio" name="pillowEar" value="left" /> Left</label>
+      <label><input type="radio" name="pillowEar" value="right" /> Right</label>
+    </fieldset>
+
+    <label>
+      <span class="row"><span>Pillow side sounds</span><span id="distanceVal"></span></span>
+      <input id="distance" type="range" min="0" max="100" />
+      <span class="row hint"><span>near</span><span>far</span></span>
+    </label>
+
+    <label>
+      <span class="row"><span>Pillow-side volume</span><span id="pillowVal"></span></span>
+      <input id="pillowLevel" type="range" min="0" max="100" />
+    </label>
+
+    <label><input id="enabled" type="checkbox" /> Effect on (off = original audio)</label>
+
+    <button id="toggle">Start on this tab</button>
+    <div id="status"></div>
+
+    <script src="fold.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

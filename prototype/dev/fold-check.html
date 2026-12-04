@@ -1,0 +1,195 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Fold check</title>
+    <style>
+      body { font: 14px ui-monospace, monospace; margin: 16px; background: #fff; color: #111; }
+      .pass { color: #0a7d2c; } .fail { color: #b00020; }
+    </style>
+    <script src="../extension/fold.js"></script>
+  </head>
+  <body>
+    <h1>Side-fold offline checks (prototype v2)</h1>
+    <p>Renders audio with OfflineAudioContext and checks the output numbers.
+       Throwaway sanity page; the real suite will be pytest + Playwright.</p>
+    <ul id="out"></ul>
+    <script>
+      const RATE = 48000;
+      const N = 4800; // 0.1 s
+
+      function makeBuffer(ctx, channels) {
+        const buf = ctx.createBuffer(channels.length, N, RATE);
+        channels.forEach((fn, c) => {
+          const d = buf.getChannelData(c);
+          for (let i = 0; i < N; i++) d[i] = fn(i);
+        });
+        return buf;
+      }
+
+      async function render(channels, settings) {
+        const ctx = new OfflineAudioContext(2, N, RATE);
+        const src = new AudioBufferSourceNode(ctx, { buffer: makeBuffer(ctx, channels) });
+        const g = SideFold.createFoldGraph(ctx, src, ctx.destination);
+        g.update(settings, { immediate: true });
+        src.start();
+        const out = await ctx.startRendering();
+        return [out.getChannelData(0), out.getChannelData(1)];
+      }
+
+      const sine = (hz, amp = 0.5) => (i) => amp * Math.sin((2 * Math.PI * hz * i) / RATE);
+      const zero = () => 0;
+      const rms = (a, from = N / 2) => {
+        let s = 0;
+        for (let i = from; i < a.length; i++) s += a[i] * a[i];
+        return Math.sqrt(s / (a.length - from));
+      };
+      const rmsFn = (fn, from = N / 2) => {
+        let s = 0;
+        for (let i = from; i < N; i++) s += fn(i) * fn(i);
+        return Math.sqrt(s / (N - from));
+      };
+      const peak = (a) => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+      const maxDiff = (a, fn) => {
+        let m = 0;
+        for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - fn(i)));
+        return m;
+      };
+      const db = (x) => 20 * Math.log10(x);
+
+      // Deterministic pseudo-random noise so failures are reproducible.
+      function noise(seed, amp = 1) {
+        const vals = new Float32Array(N);
+        let s = seed >>> 0;
+        for (let i = 0; i < N; i++) {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          vals[i] = amp * ((s / 2 ** 32) * 2 - 1);
+        }
+        return (i) => vals[i];
+      }
+
+      const results = [];
+      function check(name, ok, detail) {
+        results.push({ name, ok, detail });
+      }
+
+      (async () => {
+        const tone = sine(440);
+        const hi = sine(8000);
+
+        // 1. Pillow = left, sound only on the left: it must move to the right.
+        {
+          const [L, R] = await render([tone, zero], { pillowEar: "left", distance: 0 });
+          check("left-only sound moves to right ear when lying on left (near = unchanged)",
+            peak(L) < 1e-6 && maxDiff(R, tone) < 1e-4,
+            `L peak ${peak(L).toExponential(2)}, R vs input max diff ${maxDiff(R, tone).toExponential(2)}`);
+        }
+
+        // 2. Mirror: pillow = right.
+        {
+          const [L, R] = await render([zero, tone], { pillowEar: "right", distance: 0 });
+          check("right-only sound moves to left ear when lying on right",
+            peak(R) < 1e-6 && maxDiff(L, tone) < 1e-4, `R peak ${peak(R).toExponential(2)}`);
+        }
+
+        // 3. REGRESSION (v1 "volume drops"): open-side sound keeps original volume.
+        {
+          let worst = 0;
+          for (const distance of [0, 0.5, 1]) {
+            const [, R] = await render([zero, tone], { pillowEar: "left", distance });
+            worst = Math.max(worst, Math.abs(db(rms(R) / rmsFn(tone))));
+          }
+          check("REGRESSION: open-side sound keeps original volume (within 0.1 dB)",
+            worst < 0.1, `worst level change ${worst.toFixed(3)} dB`);
+        }
+
+        // 4. REGRESSION (v1 "slider did nothing"): slider changes ONLY the pillow side.
+        {
+          const music = noise(7, 0.3);
+          const [, near] = await render([zero, music], { pillowEar: "left", distance: 0 });
+          const [, far] = await render([zero, music], { pillowEar: "left", distance: 1 });
+          const d = maxDiff(near, (i) => far[i]);
+          check("REGRESSION: distance slider leaves the open side untouched",
+            d < 1e-6, `open-side max diff near vs far ${d.toExponential(2)}`);
+        }
+
+        // 5. Slider is monotonic: pillow-side treble gets quieter as distance grows.
+        {
+          const levels = [];
+          for (const distance of [0, 0.25, 0.5, 0.75, 1]) {
+            const [, R] = await render([hi, zero], { pillowEar: "left", distance });
+            levels.push(db(rms(R)));
+          }
+          const monotonic = levels.every((v, i) => i === 0 || v < levels[i - 1] - 1);
+          check("distance slider steadily muffles pillow side (8 kHz)",
+            monotonic, levels.map((v) => v.toFixed(1) + " dB").join(" → "));
+        }
+
+        // 6. Far = strong contrast: 8 kHz from pillow side vs open side.
+        {
+          const [, fromPillow] = await render([hi, zero], { pillowEar: "left", distance: 1 });
+          const [, fromOpen] = await render([zero, hi], { pillowEar: "left", distance: 1 });
+          const diff = db(rms(fromOpen) / rms(fromPillow));
+          check("far: pillow-side treble >= 30 dB quieter than open side at 8 kHz",
+            diff >= 30, `difference ${diff.toFixed(1)} dB`);
+        }
+
+        // 7. Bypass is bit-for-bit original.
+        {
+          const a = noise(1), b = noise(2);
+          const [L, R] = await render([a, b], { enabled: false, distance: 0.7 });
+          check("effect off = original audio", maxDiff(L, a) === 0 && maxDiff(R, b) === 0,
+            `max diff L ${maxDiff(L, a)}, R ${maxDiff(R, b)}`);
+        }
+
+        // 8. No clipping on full-scale noise and worst-case identical channels.
+        {
+          let worst = 0;
+          const loud = noise(10);
+          for (const side of ["left", "right"]) {
+            for (const distance of [0, 0.25, 0.5, 0.75, 1]) {
+              for (const pillowLevel of [0, 1]) {
+                for (const pair of [[noise(10), noise(20)], [loud, loud]]) {
+                  const [L, R] = await render(pair, { pillowEar: side, distance, pillowLevel });
+                  worst = Math.max(worst, peak(L), peak(R));
+                }
+              }
+            }
+          }
+          check("no clipping: |output| <= 1 (incl. two full-scale identical channels)",
+            worst <= 1, `worst peak ${worst.toFixed(4)}`);
+        }
+
+        // 9. Limiter transfer function: exact below knee, bounded above.
+        {
+          let ok = true;
+          for (let v = -2; v <= 2; v += 0.001) {
+            const y = SideFold.softLimit(v);
+            if (Math.abs(v) <= SideFold.LIMIT_KNEE && y !== v) ok = false;
+            if (Math.abs(y) >= 1) ok = false;
+          }
+          check("limiter: untouched below 0.8, always below 1.0", ok, "swept -2..2");
+        }
+
+        // 10. Mono source still reaches the open ear (upmix guard).
+        {
+          const [L] = await render([tone], { pillowEar: "right", distance: 0 });
+          check("mono source is heard in the open ear", rms(L) > 0.1,
+            `open-ear RMS ${rms(L).toFixed(3)}`);
+        }
+
+        const ul = document.getElementById("out");
+        for (const r of results) {
+          const li = document.createElement("li");
+          li.className = r.ok ? "pass" : "fail";
+          li.textContent = `${r.ok ? "PASS" : "FAIL"}  ${r.name}  (${r.detail})`;
+          ul.appendChild(li);
+        }
+        window.__results = results;
+      })().catch((e) => {
+        document.getElementById("out").textContent = "ERROR " + e;
+        window.__results = [{ name: "error", ok: false, detail: String(e) }];
+      });
+    </script>
+  </body>
+</html>

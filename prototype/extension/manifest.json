@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Side Ear ASMR v2",
+  "version": "0.2.2",
+  "description": "Folds the pillow-side audio channel into your open ear, keeping a sense of direction.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabCapture", "offscreen", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Side Ear ASMR",
+    "default_popup": "popup.html"
+  }
+}
