@@ -1,0 +1,25 @@
+{
+  "name": "single-ear-asmr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that moves ASMR audio into your open ear when lying on your side.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vaitsun/single-ear-asmr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Vaitsun/single-ear-asmr/issues"
+  },
+  "homepage": "https://github.com/Vaitsun/single-ear-asmr#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
