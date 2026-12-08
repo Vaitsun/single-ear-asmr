@@ -5,24 +5,24 @@
 // checked. Rule: a value of the wrong TYPE falls back to the default;
 // a number of the right type but out of range is clamped to [0, 1].
 
-export type PillowEar = "left" | "right";
+export type Ear = "left" | "right";
 
 export interface Settings {
   /** false = play the original audio untouched (bypass). */
   enabled: boolean;
-  /** The ear lying on the pillow; the other ear is the "open" ear. */
-  pillowEar: PillowEar;
-  /** 0 = pillow-side sound stays near (unchanged), 1 = far (quiet + muffled). */
+  /** The ear that can't hear (or hears less); the other ear is the "hearing" ear. */
+  affectedEar: Ear;
+  /** How sounds from the affected side are moved: 0 = near (unchanged), 1 = far (quiet + muffled). */
   distance: number;
-  /** 0..1: how much sound is still played in the pillow-side earcup. */
-  pillowLevel: number;
+  /** 0..1: how much sound is still played in the affected-side earcup (for partial hearing loss). */
+  affectedLevel: number;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   enabled: true,
-  pillowEar: "left",
+  affectedEar: "left",
   distance: 0,
-  pillowLevel: 0,
+  affectedLevel: 0,
 });
 
 /** Clamp a finite number into [0, 1]. Non-finite numbers return `fallback`. */
@@ -44,11 +44,11 @@ export function normalizeSettings(input: unknown): Settings {
   const raw = isRecord(input) ? input : {};
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : DEFAULT_SETTINGS.enabled,
-    pillowEar:
-      raw.pillowEar === "left" || raw.pillowEar === "right"
-        ? raw.pillowEar
-        : DEFAULT_SETTINGS.pillowEar,
+    affectedEar:
+      raw.affectedEar === "left" || raw.affectedEar === "right"
+        ? raw.affectedEar
+        : DEFAULT_SETTINGS.affectedEar,
     distance: readUnit(raw.distance, DEFAULT_SETTINGS.distance),
-    pillowLevel: readUnit(raw.pillowLevel, DEFAULT_SETTINGS.pillowLevel),
+    affectedLevel: readUnit(raw.affectedLevel, DEFAULT_SETTINGS.affectedLevel),
   };
 }

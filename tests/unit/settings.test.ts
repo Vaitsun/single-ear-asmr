@@ -1,6 +1,6 @@
 // Unit tests for settings validation, designed with input space partitioning.
 //
-// Each characteristic (input shape, enabled, pillowEar, distance/pillowLevel)
+// Each characteristic (input shape, enabled, affectedEar, distance/affectedLevel)
 // is split into blocks of inputs that should behave the same way.
 // Each block gets at least one test (Each Choice coverage), plus boundaries.
 
@@ -21,7 +21,7 @@ describe("normalizeSettings: input shape", () => {
   });
 
   it("fully valid object is returned unchanged", () => {
-    const valid = { enabled: false, pillowEar: "right", distance: 0.3, pillowLevel: 0.7 };
+    const valid = { enabled: false, affectedEar: "right", distance: 0.3, affectedLevel: 0.7 };
     expect(normalizeSettings(valid)).toEqual(valid);
   });
 
@@ -59,10 +59,10 @@ describe("normalizeSettings: enabled", () => {
   });
 });
 
-describe("normalizeSettings: pillowEar", () => {
+describe("normalizeSettings: affectedEar", () => {
   // Blocks: "left", "right", other string, wrong case, non-string
   it.each(["left", "right"] as const)("%s is kept", (ear) => {
-    expect(normalizeSettings({ pillowEar: ear }).pillowEar).toBe(ear);
+    expect(normalizeSettings({ affectedEar: ear }).affectedEar).toBe(ear);
   });
 
   it.each([
@@ -71,11 +71,11 @@ describe("normalizeSettings: pillowEar", () => {
     ["empty string", ""],
     ["number", 1],
   ])("%s falls back to the default", (_label, value) => {
-    expect(normalizeSettings({ pillowEar: value }).pillowEar).toBe(DEFAULT_SETTINGS.pillowEar);
+    expect(normalizeSettings({ affectedEar: value }).affectedEar).toBe(DEFAULT_SETTINGS.affectedEar);
   });
 });
 
-describe.each(["distance", "pillowLevel"] as const)("normalizeSettings: %s", (field) => {
+describe.each(["distance", "affectedLevel"] as const)("normalizeSettings: %s", (field) => {
   // Blocks: below range, lower bound, inside, upper bound, above range,
   // non-finite number, wrong type
   it.each([
@@ -112,12 +112,12 @@ describe("clamp01", () => {
 });
 
 describe("DEFAULT_SETTINGS", () => {
-  it("matches the user's preferred setup (distance 0 = near)", () => {
+  it("matches the preferred setup (distance 0 = near, affected earcup silent)", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       enabled: true,
-      pillowEar: "left",
+      affectedEar: "left",
       distance: 0,
-      pillowLevel: 0,
+      affectedLevel: 0,
     });
   });
 

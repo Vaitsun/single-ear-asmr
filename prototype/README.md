@@ -4,11 +4,15 @@ Throwaway proof of concept. Goal: answer "does this idea work and sound OK?"
 before we plan the real project. The real version will be rebuilt properly
 (TypeScript, structure, Python test suite, CI).
 
-Target: **headphones, worn on one ear while lying on your side.**
+Target: **headphones, for listeners who hear with only one ear.**
+
+> The spike's code and popup still use its early working names: the "pillow"
+> ear means the ear that can't hear, and the "open" ear is the ear that hears.
+> The TypeScript rebuild uses clearer names.
 
 ## What it does
 
-When you lie on one side, the ear on the pillow can't hear. The extension
+If one ear can't hear, sounds panned to that side are lost. The extension
 captures the tab's audio (YouTube, Twitch, anything) and:
 
 ```
@@ -20,11 +24,11 @@ far(x)  = x with level cut (up to -12 dB) and treble cut above 1.5 kHz (up to -2
 limit   = untouched below 0.8, smoothly squeezed above it, never reaches 1.0
 ```
 
-So a whisper on the pillow side is still heard, but quieter and duller, as if
-from the far side of your head. A whisper on the open side stays exactly as it was.
+So a whisper on the side that can't hear is still heard, but quieter and
+duller, as if from the far side of your head. A whisper on the open side stays exactly as it was.
 
 Accepted limits: loudness and timing *differences between ears* can't be
-recreated when only one ear listens, so no inter-ear delay is used.
+recreated when only one ear hears, so no inter-ear delay is used.
 
 ## Try it (Chrome 116+)
 
@@ -32,7 +36,7 @@ recreated when only one ear listens, so no inter-ear delay is used.
 2. Click **Load unpacked** and pick the `prototype/extension` folder.
    After code changes, press the **reload** icon on the extension's card.
 3. Open an ASMR video or Twitch stream, put on headphones.
-4. Click the extension icon → choose the pillow ear → **Start on this tab**.
+4. Click the extension icon → choose the ear that can't hear (the "pillow" ear) → **Start on this tab**.
 5. Move **Pillow side sounds: near ↔ far** while the artist switches sides.
    Toggle **Effect on** to compare with the original.
 

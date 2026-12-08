@@ -22,8 +22,8 @@ evidence of how its output was verified.
 
 ### D-002: Slider seemed to do nothing
 - **Symptom:** moving the slider gave no audible change.
-- **Cause:** the volume compensation moved the open side *up* while the pillow side went *down*, so the overall loudness barely changed. The label "Head shadow" was also unclear.
-- **Fix:** the slider affects only the pillow side, has a stronger range, and is renamed "Pillow side sounds: near ↔ far".
+- **Cause:** the volume compensation moved the hearing side *up* while the other side went *down*, so the overall loudness barely changed. The label "Head shadow" was also unclear.
+- **Fix:** the slider affects only the side that can't hear, has a stronger range, and is renamed "Pillow side sounds: near ↔ far" (the spike's working name for that side).
 
 ### D-003: Race condition on tab close
 - **Symptom:** `Uncaught (in promise) Error: No current offscreen document` (background.js:71).
